@@ -1,10 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace FlashSaleSystem.Models;
 
-namespace FlashSaleSystem.Models
+public class Product
 {
-    internal class Product
-    {
-    }
+    public string ProductId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public double Price { get; set; }
+    public int Stock { get; set; }
 }
