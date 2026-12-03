@@ -10,8 +10,6 @@
   <ItemGroup>
     <Folder Include="DataStructures\" />
     <Folder Include="Algorithms\" />
-    <Folder Include="Tests\" />
-    <Folder Include="Services\" />
   </ItemGroup>
 
 </Project>
