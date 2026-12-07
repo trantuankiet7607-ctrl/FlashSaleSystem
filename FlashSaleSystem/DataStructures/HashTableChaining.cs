@@ -1,13 +1,8 @@
 namespace FlashSaleSystem.DataStructures;
 
-/// <summary>
-/// Bảng băm dạng danh sách móc để phát hiện đơn trùng.
-/// Khóa mặc định là chuỗi CustomerId_ProductId.
-/// </summary>
 public class HashTableChaining
 {
-    private LinkedList<string>[] _buckets;
-    private readonly double _loadFactorLimit = 0.75;
+    private List<string>[] buckets;
 
     public int Count { get; private set; }
 
@@ -18,27 +13,30 @@ public class HashTableChaining
             throw new ArgumentOutOfRangeException(nameof(bucketCount));
         }
 
-        _buckets = new LinkedList<string>[bucketCount];
-        for (int i = 0; i < _buckets.Length; i++)
+        buckets = new List<string>[bucketCount];
+        for (int i = 0; i < buckets.Length; i++)
         {
-            _buckets[i] = new LinkedList<string>();
+            buckets[i] = new List<string>();
         }
     }
 
     public bool Add(string key)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
+        if (string.IsNullOrEmpty(key))
+        {
+            throw new ArgumentException("Key khong duoc rong.", nameof(key));
+        }
 
         if (Contains(key))
         {
             return false;
         }
 
-        int bucketIndex = GetBucketIndex(key);
-        _buckets[bucketIndex].AddLast(key);
+        int index = GetBucketIndex(key);
+        buckets[index].Add(key);
         Count++;
 
-        if ((double)Count / _buckets.Length > _loadFactorLimit)
+        if ((double)Count / buckets.Length > 0.75)
         {
             Resize();
         }
@@ -48,12 +46,15 @@ public class HashTableChaining
 
     public bool Contains(string key)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key);
-
-        int bucketIndex = GetBucketIndex(key);
-        foreach (string existingKey in _buckets[bucketIndex])
+        if (string.IsNullOrEmpty(key))
         {
-            if (string.Equals(existingKey, key, StringComparison.Ordinal))
+            return false;
+        }
+
+        int index = GetBucketIndex(key);
+        foreach (string item in buckets[index])
+        {
+            if (item == key)
             {
                 return true;
             }
@@ -65,29 +66,26 @@ public class HashTableChaining
     private int GetBucketIndex(string key)
     {
         int hash = key.GetHashCode();
-        return (int)((uint)hash % (uint)_buckets.Length);
+        return (int)((uint)hash % (uint)buckets.Length);
     }
 
     private void Resize()
     {
-        LinkedList<string>[] oldBuckets = _buckets;
-        LinkedList<string>[] newBuckets = new LinkedList<string>[oldBuckets.Length * 2];
+        List<string>[] oldBuckets = buckets;
+        buckets = new List<string>[oldBuckets.Length * 2];
 
-        for (int i = 0; i < newBuckets.Length; i++)
+        for (int i = 0; i < buckets.Length; i++)
         {
-            newBuckets[i] = new LinkedList<string>();
+            buckets[i] = new List<string>();
         }
 
-        foreach (LinkedList<string> bucket in oldBuckets)
+        foreach (List<string> bucket in oldBuckets)
         {
             foreach (string key in bucket)
             {
-                int hash = key.GetHashCode();
-                int bucketIndex = (int)((uint)hash % (uint)newBuckets.Length);
-                newBuckets[bucketIndex].AddLast(key);
+                int index = GetBucketIndex(key);
+                buckets[index].Add(key);
             }
         }
-
-        _buckets = newBuckets;
     }
 }
