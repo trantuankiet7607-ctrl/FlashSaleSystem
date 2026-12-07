@@ -1,3 +1,5 @@
+using FlashSaleSystem.Models;
+
 namespace FlashSaleSystem.DataStructures;
 
 public class HashTableChaining
@@ -61,6 +63,48 @@ public class HashTableChaining
         }
 
         return false;
+    }
+
+    public static bool TryAddUniqueOrder(HashSet<string> usedOrders, string customerId, string productId)
+    {
+        if (usedOrders == null)
+        {
+            throw new ArgumentNullException(nameof(usedOrders));
+        }
+
+        if (string.IsNullOrEmpty(customerId) || string.IsNullOrEmpty(productId))
+        {
+            throw new ArgumentException("CustomerId va ProductId khong duoc rong.");
+        }
+
+        string key = customerId + "_" + productId;
+        return usedOrders.Add(key);
+    }
+
+    public static bool TryDeductStock(Dictionary<string, Product> products, Order order)
+    {
+        if (products == null)
+        {
+            throw new ArgumentNullException(nameof(products));
+        }
+
+        if (order == null)
+        {
+            throw new ArgumentNullException(nameof(order));
+        }
+
+        if (!products.TryGetValue(order.ProductId, out Product? product) || product == null)
+        {
+            return false;
+        }
+
+        if (product.Stock < order.Quantity)
+        {
+            return false;
+        }
+
+        product.Stock -= order.Quantity;
+        return true;
     }
 
     private int GetBucketIndex(string key)
