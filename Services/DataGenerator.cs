@@ -1,17 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-// ===== Order.cs TẠM: TV4 sẽ tạo bản chính thức, khi đó xoá class này =====
-public class Order
-{
-    public int OrderId;
-    public int CustomerId;
-    public int ProductId;
-    public int Quantity;
-    public decimal Price;
-    public bool IsVIP;
-    public DateTime CreatedAt;
-}
+namespace FlashSaleSystem.Services;
 // ========================================================================
 
 // Sinh dữ liệu đơn hàng mẫu.

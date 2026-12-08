@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+namespace FlashSaleSystem.DataStructures;
+
 // Hàng đợi vòng tự viết bằng mảng. Quy tắc FIFO: vào trước, ra trước.
 // Enqueue / Dequeue / Peek đều O(1).
 public class CircularQueue<T>
