@@ -10,7 +10,7 @@ while (true)
     Console.WriteLine("\n=== HỆ THỐNG XỬ LÝ ĐƠN HÀNG FLASH SALE ===");
     Console.WriteLine("1. Chạy mô phỏng luồng Flash Sale (1.000 đơn)");
     Console.WriteLine("2. Chạy Benchmark đo tốc độ & RAM");
-    Console.WriteLine("3. Chạy bộ kiểm thử tự động (8 Test Cases)");
+    Console.WriteLine("3. Chạy bộ kiểm thử tự động (10 Test Cases)");
     Console.WriteLine("0. Thoát");
     Console.Write("Chọn chức năng: ");
 

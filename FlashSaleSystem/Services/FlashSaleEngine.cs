@@ -90,13 +90,21 @@ namespace FlashSaleSystem.Services
                 validOrders.Add(current);
             }
 
-            // CHẶNG 3 (TV3): Sắp xếp ưu tiên khách VIP & giá trị đơn bằng MergeSort
+            // CHẶNG 3 (TV3): Sắp xếp ưu tiên khách VIP bằng MergeSort
             Order[] sortedOrders = validOrders.ToArray();
             SortAlgorithms.MergeSort(sortedOrders);
 
             // CHẶNG 4 (TV3): Tra cứu sản phẩm trên cây BST & trừ tồn kho
             foreach (var order in sortedOrders)
             {
+                if (order.Quantity <= 0)
+                {
+                    result.OutOfStockCount++;
+                    if (result.Logs.Count < 30)
+                        result.Logs.Add($"[SỐ LƯỢNG LỖI] Order #{order.OrderId} có số lượng không hợp lệ ({order.Quantity}).");
+                    continue;
+                }
+
                 int pidKey = ParseProductKey(order.ProductId);
                 bool existsInTree = inventoryTree.TimKiem(pidKey);
 

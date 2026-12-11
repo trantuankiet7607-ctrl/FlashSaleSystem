@@ -27,7 +27,9 @@ namespace FlashSaleSystem.Tests
                 TestQueueOverflowHandled(),
                 TestBinarySearch(),
                 TestSentinelSearch(),
-                TestBinarySearchTreeOperations()
+                TestBinarySearchTreeOperations(),
+                TestInvalidQuantityRejected(),
+                TestNonExistentProductRejected()
             };
         }
 
@@ -134,6 +136,26 @@ namespace FlashSaleSystem.Tests
             bst.Them(30);
             bool ok = bst.TimKiem(10) && !bst.TimKiem(99) && bst.ChieuCao() >= 2;
             return new TestCaseResult { Name = "TC08 - Thêm, tìm kiếm & chiều cao cây BST", Passed = ok, Detail = $"Tìm 10={bst.TimKiem(10)}, Chiều cao={bst.ChieuCao()}" };
+        }
+
+        private TestCaseResult TestInvalidQuantityRejected()
+        {
+            var products = new List<Product> { new Product { ProductId = "1", Name = "Bàn phím", Price = 1000, Stock = 5 } };
+            var orders = new List<Order> { new Order { OrderId = 401, ProductId = "1", Quantity = -2, Price = 1000 } };
+
+            var res = new FlashSaleEngine().RunSimulation(products, orders);
+            bool ok = res.SuccessCount == 0 && products[0].Stock == 5;
+            return new TestCaseResult { Name = "TC09 - Chặn đơn có số lượng <= 0", Passed = ok, Detail = $"Thành công: {res.SuccessCount}, Tồn kho giữ nguyên: {products[0].Stock}" };
+        }
+
+        private TestCaseResult TestNonExistentProductRejected()
+        {
+            var products = new List<Product> { new Product { ProductId = "1", Name = "Chuột", Price = 500, Stock = 5 } };
+            var orders = new List<Order> { new Order { OrderId = 501, ProductId = "999", Quantity = 1, Price = 500 } };
+
+            var res = new FlashSaleEngine().RunSimulation(products, orders);
+            bool ok = res.SuccessCount == 0 && res.OutOfStockCount == 1;
+            return new TestCaseResult { Name = "TC10 - Từ chối mã sản phẩm không có trên BST", Passed = ok, Detail = $"Thành công: {res.SuccessCount}, Bị từ chối: {res.OutOfStockCount}" };
         }
     }
 }
