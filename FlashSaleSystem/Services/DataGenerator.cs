@@ -1,3 +1,4 @@
+using FlashSaleSystem.Models;
 using System;
 using System.Collections.Generic;
 
@@ -30,11 +31,11 @@ public static class DataGenerator
                 order.OrderId = orders[oldIndex].OrderId;
             }
 
-            order.CustomerId = rand.Next(1, n / 5 + 2);        // khoảng 5 đơn mỗi khách
-            order.ProductId = rand.Next(1, 51);                // 50 sản phẩm
-            order.Quantity = rand.Next(1, 6);                  // mua 1 đến 5 cái
-            order.Price = rand.Next(10, 5001) * 1000;          // giá 10.000đ đến 5.000.000đ
-            order.IsVIP = rand.Next(100) < 10;                 // khoảng 10% khách VIP
+            order.CustomerId = rand.Next(1, n / 5 + 2).ToString(); // khoảng 5 đơn mỗi khách
+            order.ProductId = rand.Next(1, 51).ToString();         // 50 sản phẩm
+            order.Quantity = rand.Next(1, 6);                      // mua 1 đến 5 cái
+            order.Price = rand.Next(10, 5001) * 1000;              // giá 10.000đ đến 5.000.000đ
+            order.IsVIP = rand.Next(100) < 10;                     // khoảng 10% khách VIP
             order.CreatedAt = startTime.AddMilliseconds(i * 10);   // đơn đến lần lượt, cách nhau 10ms
 
             orders.Add(order);
