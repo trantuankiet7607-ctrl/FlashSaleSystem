@@ -32,7 +32,7 @@ public static class DataGenerator
             order.CustomerId = rand.Next(1, n / 5 + 2).ToString();
             order.ProductId = FormatProductId(rand.Next(1, ProductCount + 1));
             order.Quantity = rand.Next(1, 6);
-            order.Price = rand.Next(10, 5001) * 1000;
+            order.Price = rand.Next(10, 5001) * 1000m;
             order.IsVip = rand.Next(100) < 10;
             order.CreatedAt = startTime.AddMilliseconds(i * 10);
 

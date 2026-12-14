@@ -11,6 +11,8 @@ public class SimulationResult
     public int TotalIncoming { get; set; }
     public int QueueDroppedCount { get; set; }
     public int DuplicateCount { get; set; }
+    public int InvalidQuantityCount { get; set; }
+    public int UnknownProductCount { get; set; }
     public int OutOfStockCount { get; set; }
     public int SuccessCount { get; set; }
     public List<Order> ProcessedOrders { get; set; } = new();
@@ -19,6 +21,7 @@ public class SimulationResult
 
 public class FlashSaleEngine
 {
+    private const int InitialQueueCapacity = 16;
     private readonly int _queueCapacity;
 
     public FlashSaleEngine(int queueCapacity = 50000)
@@ -37,7 +40,7 @@ public class FlashSaleEngine
             {
                 ProductId = DataGenerator.FormatProductId(i),
                 Name = $"Sản phẩm Flash Sale #{i}",
-                Price = i * 100000,
+                Price = i * 100000m,
                 Stock = stockPerProduct
             });
         }
@@ -74,7 +77,7 @@ public class FlashSaleEngine
             TotalIncoming = incomingOrders.Count
         };
 
-        var orderQueue = new CircularQueue<Order>(Math.Min(_queueCapacity, 16));
+        var orderQueue = new CircularQueue<Order>(Math.Min(_queueCapacity, InitialQueueCapacity));
         var seenOrders = new HashTableChaining();
         var productMap = new Dictionary<string, Product>();
         var productKeys = new List<int>();
@@ -85,6 +88,8 @@ public class FlashSaleEngine
                 throw new ArgumentException("Danh mục sản phẩm chứa phần tử null.", nameof(products));
             if (product.Stock < 0)
                 throw new ArgumentException($"Tồn kho sản phẩm {product.ProductId} không được âm.", nameof(products));
+            if (product.Price < 0)
+                throw new ArgumentException($"Đơn giá sản phẩm {product.ProductId} không được âm.", nameof(products));
 
             int key = ParseProductKey(product.ProductId);
             if (key <= 0)
@@ -108,7 +113,8 @@ public class FlashSaleEngine
         var inventoryTree = new BinarySearchTree();
         foreach (int key in productKeys)
         {
-            inventoryTree.Them(key);
+            if (!inventoryTree.Them(key))
+                throw new ArgumentException($"Trùng khóa số trên cây BST: {key}.", nameof(products));
         }
 
         // CHẶNG 1: Tiếp nhận vào CircularQueue<Order> (R1)
@@ -146,24 +152,31 @@ public class FlashSaleEngine
         Order[] sortedOrders = validOrders.ToArray();
         SortAlgorithms.MergeSort(sortedOrders);
 
-        // CHẶNG 4: Tra cứu sản phẩm trên BST & trừ tồn kho (R4)
+        // CHẶNG 4: Tra cứu sản phẩm trên BST, áp giá từ danh mục & trừ tồn kho (R4)
         foreach (var order in sortedOrders)
         {
             if (order.Quantity <= 0)
             {
-                result.OutOfStockCount++;
+                result.InvalidQuantityCount++;
                 continue;
             }
 
             int pidKey = ParseProductKey(order.ProductId);
             bool existsInTree = pidKey > 0 && inventoryTree.TimKiem(pidKey);
 
-            if (!existsInTree || !productMap.TryGetValue(order.ProductId, out Product? product) || product.Stock < order.Quantity)
+            if (!existsInTree || !productMap.TryGetValue(order.ProductId, out Product? product))
+            {
+                result.UnknownProductCount++;
+                continue;
+            }
+
+            if (product.Stock < order.Quantity)
             {
                 result.OutOfStockCount++;
                 continue;
             }
 
+            order.Price = product.Price; // Luôn lấy đơn giá niêm yết từ danh mục sản phẩm
             product.Stock -= order.Quantity;
             result.SuccessCount++;
             result.ProcessedOrders.Add(order);

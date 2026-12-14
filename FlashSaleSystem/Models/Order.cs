@@ -8,9 +8,9 @@ public class Order
     public string CustomerId { get; set; } = "";
     public string ProductId { get; set; } = "";
     public int Quantity { get; set; }
-    public double Price { get; set; }
+    public decimal Price { get; set; }
     public DateTime CreatedAt { get; set; }
     public bool IsVip { get; set; }
 
-    public double TotalAmount => Price * Quantity;
+    public decimal TotalAmount => Price * Quantity;
 }

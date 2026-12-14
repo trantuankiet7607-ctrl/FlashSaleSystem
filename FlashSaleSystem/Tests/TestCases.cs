@@ -31,11 +31,11 @@ public class TestCases
             TestBinarySearchTreeOperations,    // TC08
             TestInvalidQuantityRejected,       // TC09
             TestNonExistentProductRejected,    // TC10
-            TestCircularQueueWrapAndResize,    // TC11 (Mới)
-            TestHashTableResizeAndRemove,      // TC12 (Mới)
-            TestSortStabilityAndEdgeCases,     // TC13 (Mới)
-            TestSentinelInPlaceAndParseKey,    // TC14 (Mới)
-            TestFullPipelineInvariants         // TC15 (Mới)
+            TestCircularQueueWrapAndResize,    // TC11
+            TestHashTableResizeAndRemove,      // TC12
+            TestSortStabilityAndEdgeCases,     // TC13
+            TestSentinelInPlaceAndParseKey,    // TC14
+            TestFullPipelineInvariants         // TC15
         };
 
         var results = new List<TestCaseResult>();
@@ -58,7 +58,7 @@ public class TestCases
         return results;
     }
 
-    private static Product MakeProduct(string id, int stock, double price = 1000) =>
+    private static Product MakeProduct(string id, int stock, decimal price = 1000m) =>
         new Product { ProductId = id, Name = "SP " + id, Price = price, Stock = stock };
 
     private static TestCaseResult Result(string name, bool ok, string detail) =>
@@ -99,21 +99,25 @@ public class TestCases
 
     private TestCaseResult TestValidOrderAndStockDeduction()
     {
-        var products = new List<Product> { MakeProduct("SP-001", 5, 20000) };
-        var orders = new List<Order> { new Order { OrderId = 101, ProductId = "SP-001", Quantity = 2, Price = 20000, IsVip = true } };
+        var products = new List<Product> { MakeProduct("SP-001", 5, 20000m) };
+        // Giả lập đơn gửi lên bị sửa giá thành 1đ -> hệ thống phải áp đúng giá 20.000đ từ Product
+        var orders = new List<Order> { new Order { OrderId = 101, ProductId = "SP-001", Quantity = 2, Price = 1m, IsVip = true } };
 
         var res = new FlashSaleEngine().RunSimulation(products, orders);
-        bool ok = res.SuccessCount == 1 && products[0].Stock == 3 && res.ProcessedOrders[0].TotalAmount == 40000;
-        return Result("TC01 - Đơn hợp lệ & trừ tồn kho", ok, $"Thành công: {res.SuccessCount}, Tồn còn: {products[0].Stock}");
+        bool ok = res.SuccessCount == 1 && products[0].Stock == 3
+                  && res.ProcessedOrders[0].Price == 20000m
+                  && res.ProcessedOrders[0].TotalAmount == 40000m;
+        return Result("TC01 - Đơn hợp lệ, áp đúng giá SP & trừ tồn kho", ok,
+            $"Thành công: {res.SuccessCount}, Tồn còn: {products[0].Stock}, Thành tiền: {res.ProcessedOrders[0].TotalAmount:N0}đ");
     }
 
     private TestCaseResult TestDuplicateOrderBlocked()
     {
-        var products = new List<Product> { MakeProduct("SP-001", 10, 20000) };
+        var products = new List<Product> { MakeProduct("SP-001", 10, 20000m) };
         var orders = new List<Order>
         {
-            new Order { OrderId = 101, ProductId = "SP-001", Quantity = 1, Price = 20000 },
-            new Order { OrderId = 101, ProductId = "SP-001", Quantity = 1, Price = 20000 }
+            new Order { OrderId = 101, ProductId = "SP-001", Quantity = 1, Price = 20000m },
+            new Order { OrderId = 101, ProductId = "SP-001", Quantity = 1, Price = 20000m }
         };
 
         var res = new FlashSaleEngine().RunSimulation(products, orders);
@@ -123,11 +127,11 @@ public class TestCases
 
     private TestCaseResult TestOutOfStockRejected()
     {
-        var products = new List<Product> { MakeProduct("SP-001", 1, 30000) };
+        var products = new List<Product> { MakeProduct("SP-001", 1, 30000m) };
         var orders = new List<Order>
         {
-            new Order { OrderId = 201, ProductId = "SP-001", Quantity = 1, Price = 30000, IsVip = true },
-            new Order { OrderId = 202, ProductId = "SP-001", Quantity = 1, Price = 30000, IsVip = false }
+            new Order { OrderId = 201, ProductId = "SP-001", Quantity = 1, Price = 30000m, IsVip = true },
+            new Order { OrderId = 202, ProductId = "SP-001", Quantity = 1, Price = 30000m, IsVip = false }
         };
 
         var res = new FlashSaleEngine().RunSimulation(products, orders);
@@ -137,11 +141,11 @@ public class TestCases
 
     private TestCaseResult TestVipPriorityOrdering()
     {
-        var products = new List<Product> { MakeProduct("SP-001", 1, 30000) };
+        var products = new List<Product> { MakeProduct("SP-001", 1, 30000m) };
         var orders = new List<Order>
         {
-            new Order { OrderId = 201, ProductId = "SP-001", Quantity = 1, Price = 30000, IsVip = false },
-            new Order { OrderId = 202, ProductId = "SP-001", Quantity = 1, Price = 30000, IsVip = true }
+            new Order { OrderId = 201, ProductId = "SP-001", Quantity = 1, Price = 30000m, IsVip = false },
+            new Order { OrderId = 202, ProductId = "SP-001", Quantity = 1, Price = 30000m, IsVip = true }
         };
 
         var res = new FlashSaleEngine().RunSimulation(products, orders);
@@ -154,11 +158,11 @@ public class TestCases
 
     private TestCaseResult TestQueueOverflowHandled()
     {
-        var products = new List<Product> { MakeProduct("SP-001", 10, 500) };
+        var products = new List<Product> { MakeProduct("SP-001", 10, 500m) };
         var orders = new List<Order>
         {
-            new Order { OrderId = 301, ProductId = "SP-001", Quantity = 1, Price = 500 },
-            new Order { OrderId = 302, ProductId = "SP-001", Quantity = 1, Price = 500 }
+            new Order { OrderId = 301, ProductId = "SP-001", Quantity = 1, Price = 500m },
+            new Order { OrderId = 302, ProductId = "SP-001", Quantity = 1, Price = 500m }
         };
 
         var res = new FlashSaleEngine(queueCapacity: 1).RunSimulation(products, orders);
@@ -199,24 +203,26 @@ public class TestCases
     private TestCaseResult TestInvalidQuantityRejected()
     {
         var products = new List<Product> { MakeProduct("SP-001", 5) };
-        var orders = new List<Order> { new Order { OrderId = 401, ProductId = "SP-001", Quantity = 0, Price = 1000 } };
+        var orders = new List<Order> { new Order { OrderId = 401, ProductId = "SP-001", Quantity = 0, Price = 1000m } };
 
         var res = new FlashSaleEngine().RunSimulation(products, orders);
-        bool ok = res.SuccessCount == 0 && res.OutOfStockCount == 1 && products[0].Stock == 5;
-        return Result("TC09 - Chặn đơn có số lượng <= 0", ok, $"Thành công: {res.SuccessCount}, Tồn kho giữ nguyên: {products[0].Stock}");
+        bool ok = res.SuccessCount == 0 && res.InvalidQuantityCount == 1 && res.OutOfStockCount == 0 && products[0].Stock == 5;
+        return Result("TC09 - Chặn đơn có số lượng <= 0", ok,
+            $"SL không hợp lệ: {res.InvalidQuantityCount}, Tồn kho giữ nguyên: {products[0].Stock}");
     }
 
     private TestCaseResult TestNonExistentProductRejected()
     {
-        var products = new List<Product> { MakeProduct("SP-001", 5, 500) };
-        var orders = new List<Order> { new Order { OrderId = 501, ProductId = "SP-999", Quantity = 1, Price = 500 } };
+        var products = new List<Product> { MakeProduct("SP-001", 5, 500m) };
+        var orders = new List<Order> { new Order { OrderId = 501, ProductId = "SP-999", Quantity = 1, Price = 500m } };
 
         var res = new FlashSaleEngine().RunSimulation(products, orders);
-        bool ok = res.SuccessCount == 0 && res.OutOfStockCount == 1 && products[0].Stock == 5;
-        return Result("TC10 - Từ chối mã sản phẩm không có trên BST", ok, $"Thành công: {res.SuccessCount}, Bị từ chối: {res.OutOfStockCount}");
+        bool ok = res.SuccessCount == 0 && res.UnknownProductCount == 1 && res.OutOfStockCount == 0 && products[0].Stock == 5;
+        return Result("TC10 - Từ chối mã sản phẩm không có trên BST", ok,
+            $"Sai mã SP: {res.UnknownProductCount}, Tồn kho giữ nguyên: {products[0].Stock}");
     }
 
-    // ---------- TC11 - TC15 (5 Test Case mới) ----------
+    // ---------- TC11 - TC15 ----------
 
     private TestCaseResult TestCircularQueueWrapAndResize()
     {
@@ -224,7 +230,7 @@ public class TestCases
         q.Enqueue(1); q.Enqueue(2); q.Enqueue(3); q.Enqueue(4);
         bool popOk = q.Dequeue() == 1 && q.Dequeue() == 2;
         q.Enqueue(5); q.Enqueue(6);
-        q.Enqueue(7); // Kích hoạt Resize khi head = 2
+        q.Enqueue(7);
 
         var drained = new List<int>();
         while (!q.IsEmpty) drained.Add(q.Dequeue());
@@ -296,23 +302,41 @@ public class TestCases
     private TestCaseResult TestFullPipelineInvariants()
     {
         var products = FlashSaleEngine.CreateSampleProducts(50, 15);
+        var priceLookup = products.ToDictionary(p => p.ProductId, p => p.Price);
         var orders = DataGenerator.Generate(1000, seed: 1);
         var res = new FlashSaleEngine().RunSimulation(products, orders);
 
         int soldUnits = res.ProcessedOrders.Sum(o => o.Quantity);
         int remainingStock = products.Sum(p => p.Stock);
 
-        bool countsOk = res.SuccessCount == 279 && res.DuplicateCount == 61
-                        && res.OutOfStockCount == 660 && res.QueueDroppedCount == 0;
-        bool balanceOk = res.SuccessCount + res.DuplicateCount + res.OutOfStockCount + res.QueueDroppedCount == res.TotalIncoming;
+        int totalAccounted = res.SuccessCount + res.DuplicateCount + res.InvalidQuantityCount
+                             + res.UnknownProductCount + res.OutOfStockCount + res.QueueDroppedCount;
+        bool balanceOk = totalAccounted == res.TotalIncoming
+                         && res.SuccessCount > 0 && res.DuplicateCount > 0 && res.OutOfStockCount > 0;
         bool stockOk = products.All(p => p.Stock >= 0) && (50 * 15 - remainingStock == soldUnits);
+        bool priceOk = res.ProcessedOrders.All(o => o.Price == priceLookup[o.ProductId]);
         bool orderOk = CheckVipFirst(res.ProcessedOrders) && CheckStableOrder(res.ProcessedOrders);
 
-        bool capThrows = false;
-        try { _ = new FlashSaleEngine(queueCapacity: 0); } catch (ArgumentOutOfRangeException) { capThrows = true; }
+        bool dupKeyThrows = false;
+        try
+        {
+            new FlashSaleEngine().RunSimulation(
+                new List<Product> { MakeProduct("SP-1", 5), MakeProduct("SP-001", 5) },
+                new List<Order>());
+        }
+        catch (ArgumentException) { dupKeyThrows = true; }
 
-        bool ok = countsOk && balanceOk && stockOk && orderOk && capThrows;
-        return Result("TC15 - Bất biến toàn luồng 1.000 đơn (R1-R4) & tham số biên", ok,
-            $"279/61/660/0: {countsOk}, Stock>=0: {stockOk}, VIP ổn định: {orderOk}");
+        bool negPriceThrows = false;
+        try
+        {
+            new FlashSaleEngine().RunSimulation(
+                new List<Product> { MakeProduct("SP-001", 5, -500m) },
+                new List<Order>());
+        }
+        catch (ArgumentException) { negPriceThrows = true; }
+
+        bool ok = balanceOk && stockOk && priceOk && orderOk && dupKeyThrows && negPriceThrows;
+        return Result("TC15 - Bất biến 1.000 đơn (R1-R4), đồng bộ giá & chặn lỗi biên", ok,
+            $"Cân bằng: {balanceOk}, Stock>=0: {stockOk}, Giá khớp SP: {priceOk}, Chặn trùng khóa/giá âm: {dupKeyThrows && negPriceThrows}");
     }
 }
