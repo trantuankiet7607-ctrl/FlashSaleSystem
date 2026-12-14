@@ -1,22 +1,33 @@
-FlashSaleSystem — Hệ Thống Xử Lý Đơn Hàng Flash SaleĐồ án môn học Cấu trúc dữ liệu và Giải thuật — Đại học Kinh tế TP. Hồ Chí Minh (UEH).Mã lớp học phần: 26C1INF50900706Giảng viên hướng dẫn: TS. Nguyễn Thành HuyNgôn ngữ & Nền tảng: C# (.NET 10.0 SDK)1. Giới thiệu bài toán & Kiến trúc 4 chặngHệ thống mô phỏng đường ống tiếp nhận và xử lý đơn hàng cường độ cao trong sự kiện Flash Sale, kết nối 4 cấu trúc dữ liệu và giải thuật trọng tâm vào một quy trình khép kín gồm 4 chặng:Chặng 1 — Điều tiết lưu lượng (CircularQueue<Order>): Xếp hàng đợi theo chuẩn FIFO với độ phức tạp $O(1)$ khấu hao, tự động từ chối đơn vượt ngưỡng QueueCapacity (Ràng buộc R1) và giải phóng tham chiếu (default!) khi rút đơn.Chặng 2 — Lọc trùng mã đơn (HashTableChaining): Chặn tức thì các yêu cầu gửi trùng OrderId theo nguyên tắc first-request-wins với độ phức tạp trung bình $O(1)$ (tính băm 1 lần trong Add(), tự Resize() khi hệ số tải vượt 0.75, Ràng buộc R2).Chặng 3 — Sắp xếp ưu tiên khách VIP (MergeSort ổn định): Đưa toàn bộ khách hàng VIP (IsVip = true) lên đầu danh sách xét duyệt mà vẫn bảo toàn thứ tự tiếp nhận FIFO giữa các đơn cùng phân hạng với độ phức tạp $\Theta(N \log N)$ (Ràng buộc R3).Chặng 4 — Tra cứu sản phẩm, đồng bộ giá & trừ tồn kho (BinarySearchTree): Kiểm tra mã sản phẩm hợp lệ trên cây BST khử đệ quy ($O(\log M)$, đã xáo trộn khóa bằng Fisher-Yates để tránh lệch cây), áp đơn giá niêm yết (decimal) từ Product.Price và cập nhật tồn kho đảm bảo bất biến Stock >= 0 (Ràng buộc R4).Bên cạnh luồng chính, dự án cài đặt các phương án đối chứng (ListQueue<T>, BinarySearch, SentinelSearch tại chỗ $O(1)$ bộ nhớ, QuickSort khử đệ quy đuôi $O(\log N)$ ngăn xếp, InsertionSort, BST suy biến và List.Contains) để thực nghiệm so sánh tốc độ và lượng bộ nhớ cấp phát.2. Cấu trúc thư mục dự ánFlashSaleSystem/
+# FlashSaleSystem — Hệ Thống Xử Lý Đơn Hàng Flash Sale
+
+Đồ án môn học **Cấu trúc dữ liệu và Giải thuật** (Mã LHP: `26C1INF50900706`) — Đại học Kinh tế TP. Hồ Chí Minh (UEH).
+**Giảng viên hướng dẫn:** TS. Nguyễn Thành Huy.
+
+## 1. Giới thiệu bài toán
+Hệ thống mô phỏng luồng tiếp nhận và xử lý đơn hàng cường độ cao trong sự kiện mở bán chớp nhoáng (**Flash Sale**) bằng ngôn ngữ **C# (.NET 10)**, kết hợp 4 cấu trúc dữ liệu và giải thuật trọng tâm vào một quy trình 4 chặng khép kín:
+
+1. **Chặng 1 — Điều tiết lưu lượng (`CircularQueue<Order>`):** Tiếp nhận đơn hàng theo chuẩn FIFO với độ phức tạp $O(1)$ khấu hao, tự động từ chối đơn vượt ngưỡng `QueueCapacity` (ràng buộc `R1`) và giải phóng tham chiếu `default!` khi rút đơn.
+2. **Chặng 2 — Lọc trùng mã đơn (`HashTableChaining`):** Loại bỏ tức thì các đơn gửi trùng `OrderId` theo nguyên tắc *first-request-wins* với độ phức tạp trung bình $O(1)$ (tính hash 1 lần, tự động `Resize` khi hệ số tải vượt `0,75`, ràng buộc `R2`).
+3. **Chặng 3 — Sắp xếp ưu tiên khách VIP (`MergeSort`):** Đưa toàn bộ khách hàng VIP (`IsVip = true`) lên đầu danh sách xét duyệt mà vẫn bảo toàn thứ tự tiếp nhận FIFO cho các đơn cùng hạng nhờ tính ổn định (*Stable*, $O(N \log N)$, ràng buộc `R3`).
+4. **Chặng 4 — Tra cứu sản phẩm, đồng bộ giá & trừ tồn kho (`BinarySearchTree`):** Kiểm tra khóa sản phẩm trên cây BST khử đệ quy ($O(\log M)$, xáo trộn Fisher-Yates khi nạp để tránh suy biến), đồng bộ đơn giá niêm yết kiểu `decimal` từ `Product.Price` và trừ tồn kho đảm bảo bất biến `Stock >= 0` (ràng buộc `R4`).
+
+## 2. Cấu trúc thư mục dự án
+```text
+FlashSaleSystem/
 ├── Models/
-│   ├── Order.cs                # Thực thể đơn hàng (OrderId, ProductId, Quantity, Price [decimal], IsVip, TotalAmount)
-│   └── Product.cs              # Thực thể sản phẩm (ProductId, Name, Price [decimal], Stock)
+│   ├── Order.cs                # Thực thể đơn hàng (OrderId, ProductId, Quantity, Price, TotalAmount, IsVip, CreatedAt)
+│   └── Product.cs              # Thực thể sản phẩm (ProductId, Name, Price kiểu decimal, Stock)
 ├── DataStructures/
 │   ├── CircularQueue.cs        # Hàng đợi vòng CircularQueue<T> & lớp đối chứng ListQueue<T>
 │   ├── HashTableChaining.cs    # Bảng băm nối kết xử lý đụng độ & tự động Resize
 │   └── BinarySearchTree.cs     # Cây nhị phân tìm kiếm khử đệ quy (Them, TimKiem, ChieuCao)
 ├── Algorithms/
-│   ├── SearchAlgorithms.cs     # Tìm kiếm nhị phân (BinarySearch) & Tìm kiếm lính canh tại chỗ (SentinelSearch)
-│   └── SortAlgorithms.cs       # MergeSort (ổn định), QuickSort (khử đệ quy đuôi) & InsertionSort
+│   ├── SearchAlgorithms.cs     # BinarySearch O(log N) & SentinelSearch tại chỗ O(N) thời gian, O(1) bộ nhớ
+│   └── SortAlgorithms.cs       # MergeSort ổn định, QuickSort khử đệ quy đuôi O(log N) stack & InsertionSort
 ├── Services/
-│   ├── DataGenerator.cs        # Sinh dữ liệu giả lập theo seed cố định (~5% trùng, ~10% VIP)
-│   ├── FlashSaleEngine.cs      # Bộ điều phối 4 chặng, tách 6 bộ đếm kết quả & kiểm tra biên đầu vào
-│   └── BenchmarkRunner.cs      # Đo thời gian trung vị (Stopwatch + warm-up JIT) & cấp phát bộ nhớ trên luồng
+│   ├── DataGenerator.cs        # Sinh dữ liệu đơn hàng giả lập theo seed (khoảng 5% trùng, 10% VIP)
+│   ├── FlashSaleEngine.cs      # Bộ điều phối 4 chặng, tách 6 bộ đếm kết quả (tổng = TotalIncoming)
+│   └── BenchmarkRunner.cs      # Đo thời gian trung vị (Stopwatch + warm-up JIT) & bộ nhớ cấp phát
 ├── Tests/
-│   └── TestCases.cs            # Bộ 15 kịch bản kiểm thử tự động (TC01 – TC15)
-└── Program.cs                  # Giao diện Console tương tác 4 lựa chọn (1 / 2 / 3 / 0)
-3. Hướng dẫn cài đặt và khởi chạyYêu cầu môi trường.NET 10.0 SDK trở lên (hoặc mở trực tiếp trên GitHub Codespaces).Các bước chạy chương trìnhClone kho mã nguồn về máy:git clone https://github.com/trantuankiet7607-ctrl/FlashSaleSystem.git
-cd FlashSaleSystem
-Biên dịch và chạy ở chế độ Release (bắt buộc dùng -c Release để số liệu Benchmark phản ánh đúng tối ưu hóa JIT):dotnet run -c Release --project FlashSaleSystem
-Ý nghĩa các chức năng trên Menu Console1 — Mô phỏng luồng Flash Sale (1.000 đơn, seed = 1, 50 sản phẩm tồn kho 15/SP):Hiển thị tổng đơn nhận (1.000), 6 bộ đếm kết quả rạch ròi (279 thành công, 61 trùng, 660 hết hàng, 0 sai mã SP, 0 số lượng $\le 0$, 0 rớt hàng đợi) và Top 5 đơn VIP được duyệt đầu tiên theo đúng đơn giá niêm yết từ Product.Price.2 — Chạy Benchmark tốc độ & bộ nhớ cấp phát (N = 1.000 và N = 10.000):Làm nóng JIT 2 lần, đo trung vị 5 lần bằng Stopwatch và đo lượng bộ nhớ cấp phát trên luồng bằng GC.GetAllocatedBytesForCurrentThread().Lưu ý: Số đo tuyệt đối có thể thay đổi nhẹ tùy cấu hình máy, nhưng tỷ lệ so sánh giữa các thuật toán luôn ổn định.3 — Chạy bộ kiểm thử tự động (15 Test Cases):Thực thi TC01–TC15 kiểm chứng đơn hợp lệ & đồng bộ giá, chặn trùng, hết hàng, ưu tiên VIP, tràn hàng đợi, các thuật toán tìm kiếm/sắp xếp/BST, quay vòng Resize, và toàn bộ bất biến R1–R4. Kết quả kỳ vọng: 15/15 PASS.0 — Thoát chương trình.4. Phân công thành viên thực hiệnSTTHọ và tênMSSVPhụ trách chính1Nguyễn Gia Khang31251021882CircularQueue<T>, ListQueue<T>, DataGenerator.cs2Nguyễn Văn Đạt31241028155HashTableChaining.cs, SearchAlgorithms.cs3Nguyễn Hoàng Nam Quân31251021641BinarySearchTree.cs, SortAlgorithms.cs4Trần Tuấn Kiệt31251021286Models, FlashSaleEngine.cs, BenchmarkRunner.cs, TestCases.cs, Program.cs5. Khai báo sử dụng AINhóm sử dụng công cụ AI hỗ trợ rà soát lỗi logic biên (tràn số ở ParseProductKey, SentinelSearch tại chỗ, khử đệ quy đuôi QuickSort, đồng bộ decimal từ Product.Price), gợi ý mở rộng lên 15 Test Cases và chuẩn hóa trình bày báo cáo. Toàn bộ cấu trúc dữ liệu lõi, thuật toán, kiểm thử thực tế (15/15 PASS) và số liệu Benchmark đều do nhóm trực tiếp cài đặt, kiểm chứng và chịu trách nhiệm hoàn toàn.
+│   └── TestCases.cs            # Bộ 15 kịch bản kiểm thử tự động (TC01 - TC15)
+└── Program.cs                  # Giao diện Console tương tác 4 lựa chọn (1, 2, 3, 0)
