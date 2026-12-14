@@ -1,98 +1,94 @@
 using System.Collections.Generic;
 
-namespace FlashSaleSystem.DataStructures
+namespace FlashSaleSystem.DataStructures;
+
+public class BinarySearchTree
 {
-    public class BinarySearchTree
+    private class Node
     {
-        private class Node
-        {
-            public int Key;
-            public Node? Left;
-            public Node? Right;
+        public int Key;
+        public Node? Left;
+        public Node? Right;
 
-            public Node(int key)
+        public Node(int key)
+        {
+            Key = key;
+        }
+    }
+
+    private Node? _root;
+    public int Count { get; private set; }
+
+    public bool Them(int key)
+    {
+        if (_root == null)
+        {
+            _root = new Node(key);
+            Count++;
+            return true;
+        }
+
+        Node current = _root;
+        while (true)
+        {
+            if (key < current.Key)
             {
-                Key = key;
+                if (current.Left == null)
+                {
+                    current.Left = new Node(key);
+                    Count++;
+                    return true;
+                }
+                current = current.Left;
+            }
+            else if (key > current.Key)
+            {
+                if (current.Right == null)
+                {
+                    current.Right = new Node(key);
+                    Count++;
+                    return true;
+                }
+                current = current.Right;
+            }
+            else
+            {
+                return false;
+            }
+        }
+    }
+
+    public bool TimKiem(int key)
+    {
+        Node? current = _root;
+        while (current != null)
+        {
+            if (key == current.Key) return true;
+            current = key < current.Key ? current.Left : current.Right;
+        }
+        return false;
+    }
+
+    public int ChieuCao()
+    {
+        if (_root == null) return 0;
+
+        int height = 0;
+        var queue = new Queue<Node>();
+        queue.Enqueue(_root);
+
+        while (queue.Count > 0)
+        {
+            height++;
+            int levelSize = queue.Count;
+            for (int i = 0; i < levelSize; i++)
+            {
+                Node current = queue.Dequeue();
+                if (current.Left != null) queue.Enqueue(current.Left);
+                if (current.Right != null) queue.Enqueue(current.Right);
             }
         }
 
-        private Node? _root;
-
-        public void Them(int key)
-        {
-            if (_root == null)
-            {
-                _root = new Node(key);
-                return;
-            }
-
-            Node current = _root;
-            while (true)
-            {
-                if (key < current.Key)
-                {
-                    if (current.Left == null)
-                    {
-                        current.Left = new Node(key);
-                        return;
-                    }
-                    current = current.Left;
-                }
-                else if (key > current.Key)
-                {
-                    if (current.Right == null)
-                    {
-                        current.Right = new Node(key);
-                        return;
-                    }
-                    current = current.Right;
-                }
-                else
-                {
-                    return;
-                }
-            }
-        }
-
-        public bool TimKiem(int key)
-        {
-            Node? current = _root;
-            while (current != null)
-            {
-                if (key == current.Key) return true;
-                current = key < current.Key ? current.Left : current.Right;
-            }
-            return false;
-        }
-
-        public int ChieuCao()
-        {
-            if (_root == null) return 0;
-
-            int maxHeight = 0;
-            var stack = new Stack<(Node Node, int Depth)>();
-            stack.Push((_root, 1));
-
-            while (stack.Count > 0)
-            {
-                var (current, depth) = stack.Pop();
-                if (depth > maxHeight)
-                {
-                    maxHeight = depth;
-                }
-
-                if (current.Left != null)
-                {
-                    stack.Push((current.Left, depth + 1));
-                }
-
-                if (current.Right != null)
-                {
-                    stack.Push((current.Right, depth + 1));
-                }
-            }
-
-            return maxHeight;
-        }
+        return height;
     }
 }

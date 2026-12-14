@@ -1,4 +1,4 @@
-using FlashSaleSystem.Models;
+using System.Collections.Generic;
 
 namespace FlashSaleSystem.DataStructures;
 
@@ -7,31 +7,22 @@ public class HashTableChaining
     private List<string>[] buckets;
 
     public int Count { get; private set; }
+    public int BucketCount => buckets.Length;
 
     public HashTableChaining(int bucketCount = 16)
     {
-        if (bucketCount <= 0)
-        {
-            bucketCount = 16;
-        }
-
-        buckets = new List<string>[bucketCount];
-
-        for (int i = 0; i < buckets.Length; i++)
-        {
-            buckets[i] = new List<string>();
-        }
+        if (bucketCount <= 0) bucketCount = 16;
+        buckets = CreateBuckets(bucketCount);
     }
 
     public bool Add(string key)
     {
-        if (Contains(key))
-        {
-            return false;
-        }
+        if (key == null) return false;
 
-        int viTri = GetBucketIndex(key);
-        buckets[viTri].Add(key);
+        int idx = GetBucketIndex(key);
+        if (buckets[idx].Contains(key)) return false;
+
+        buckets[idx].Add(key);
         Count++;
 
         if (Count > buckets.Length * 0.75)
@@ -44,81 +35,49 @@ public class HashTableChaining
 
     public bool Contains(string key)
     {
-        int viTri = GetBucketIndex(key);
-
-        foreach (string savedKey in buckets[viTri])
-        {
-            if (savedKey == key)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        if (key == null) return false;
+        return buckets[GetBucketIndex(key)].Contains(key);
     }
 
     public bool Remove(string key)
     {
-        int viTri = GetBucketIndex(key);
+        if (key == null) return false;
 
-        for (int i = 0; i < buckets[viTri].Count; i++)
+        int idx = GetBucketIndex(key);
+        if (buckets[idx].Remove(key))
         {
-            if (buckets[viTri][i] == key)
-            {
-                buckets[viTri].RemoveAt(i);
-                Count--;
-                return true;
-            }
+            Count--;
+            return true;
         }
-
         return false;
-    }
-
-    public static bool AddUniqueOrder(HashSet<string> usedOrders, Order order)
-    {
-        string key = order.CustomerId + "_" + order.ProductId;
-        return usedOrders.Add(key);
-    }
-
-    public static bool DeductStock(Dictionary<string, Product> products, Order order)
-    {
-        if (!products.TryGetValue(order.ProductId, out Product? product))
-        {
-            return false;
-        }
-
-        if (order.Quantity <= 0 || product.Stock < order.Quantity)
-        {
-            return false;
-        }
-
-        product.Stock -= order.Quantity;
-        return true;
     }
 
     private int GetBucketIndex(string key)
     {
-        int hashCode = key.GetHashCode();
-        int positiveHash = hashCode & 0x7FFFFFFF;
-        return positiveHash % buckets.Length;
+        // Bỏ bit dấu âm của mã băm 32-bit để chỉ số luôn không âm
+        return (key.GetHashCode() & 0x7FFFFFFF) % buckets.Length;
+    }
+
+    private static List<string>[] CreateBuckets(int size)
+    {
+        var result = new List<string>[size];
+        for (int i = 0; i < size; i++)
+        {
+            result[i] = new List<string>();
+        }
+        return result;
     }
 
     private void Resize()
     {
         List<string>[] oldBuckets = buckets;
-        buckets = new List<string>[oldBuckets.Length * 2];
-
-        for (int i = 0; i < buckets.Length; i++)
-        {
-            buckets[i] = new List<string>();
-        }
+        buckets = CreateBuckets(oldBuckets.Length * 2);
 
         foreach (List<string> bucket in oldBuckets)
         {
             foreach (string key in bucket)
             {
-                int viTri = GetBucketIndex(key);
-                buckets[viTri].Add(key);
+                buckets[GetBucketIndex(key)].Add(key);
             }
         }
     }

@@ -1,42 +1,40 @@
-using FlashSaleSystem.Models;
 using System;
 using System.Collections.Generic;
+using FlashSaleSystem.Models;
 
 namespace FlashSaleSystem.Services;
-// ========================================================================
 
-// Sinh dữ liệu đơn hàng mẫu.
-// Dùng seed cố định để cả nhóm chạy cùng một bộ dữ liệu => số liệu benchmark so sánh được.
 public static class DataGenerator
 {
-    // n: số đơn cần sinh (50.000 - 100.000)
+    public const int ProductCount = 50;
+
+    public static string FormatProductId(int number) => $"SP-{number:D3}";
+
     public static List<Order> Generate(int n, int seed)
     {
+        if (n < 0) throw new ArgumentOutOfRangeException(nameof(n), "Số lượng đơn không được âm.");
+
         Random rand = new Random(seed);
-        List<Order> orders = new List<Order>();
-        DateTime startTime = new DateTime(2026, 12, 12, 0, 0, 0);   // mốc thời gian cố định
+        List<Order> orders = new List<Order>(n);
+        DateTime startTime = new DateTime(2026, 12, 12, 0, 0, 0);
 
         for (int i = 0; i < n; i++)
         {
             Order order = new Order();
-
-            // Mặc định mã đơn tăng dần: 1, 2, 3, ...
             order.OrderId = i + 1;
 
-            // Khoảng 5% đơn là đơn trùng: lấy lại OrderId của một đơn trước đó
-            // (mô phỏng khách bấm đặt nhiều lần, để TV2 kiểm tra chống trùng)
             if (i > 0 && rand.Next(100) < 5)
             {
                 int oldIndex = rand.Next(i);
                 order.OrderId = orders[oldIndex].OrderId;
             }
 
-            order.CustomerId = rand.Next(1, n / 5 + 2).ToString(); // khoảng 5 đơn mỗi khách
-            order.ProductId = rand.Next(1, 51).ToString();         // 50 sản phẩm
-            order.Quantity = rand.Next(1, 6);                      // mua 1 đến 5 cái
-            order.Price = rand.Next(10, 5001) * 1000;              // giá 10.000đ đến 5.000.000đ
-            order.IsVIP = rand.Next(100) < 10;                     // khoảng 10% khách VIP
-            order.CreatedAt = startTime.AddMilliseconds(i * 10);   // đơn đến lần lượt, cách nhau 10ms
+            order.CustomerId = rand.Next(1, n / 5 + 2).ToString();
+            order.ProductId = FormatProductId(rand.Next(1, ProductCount + 1));
+            order.Quantity = rand.Next(1, 6);
+            order.Price = rand.Next(10, 5001) * 1000;
+            order.IsVip = rand.Next(100) < 10;
+            order.CreatedAt = startTime.AddMilliseconds(i * 10);
 
             orders.Add(order);
         }
@@ -44,4 +42,3 @@ public static class DataGenerator
         return orders;
     }
 }
-

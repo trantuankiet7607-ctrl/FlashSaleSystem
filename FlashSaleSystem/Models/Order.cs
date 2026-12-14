@@ -10,18 +10,7 @@ public class Order
     public int Quantity { get; set; }
     public double Price { get; set; }
     public DateTime CreatedAt { get; set; }
-
-    private double _totalAmount;
-    public double TotalAmount
-    {
-        get => _totalAmount > 0 ? _totalAmount : Price * Quantity;
-        set => _totalAmount = value;
-    }
-
     public bool IsVip { get; set; }
-    public bool IsVIP
-    {
-        get => IsVip;
-        set => IsVip = value;
-    }
+
+    public double TotalAmount => Price * Quantity;
 }
