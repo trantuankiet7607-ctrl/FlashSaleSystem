@@ -335,8 +335,13 @@ public class TestCases
         }
         catch (ArgumentException) { negPriceThrows = true; }
 
-        bool ok = balanceOk && stockOk && priceOk && orderOk && dupKeyThrows && negPriceThrows;
+        bool capThrows = false;
+        try { _ = new FlashSaleEngine(queueCapacity: 0); }
+        catch (ArgumentOutOfRangeException) { capThrows = true; }
+
+        bool ok = balanceOk && stockOk && priceOk && orderOk
+                  && capThrows && dupKeyThrows && negPriceThrows;
         return Result("TC15 - Bất biến 1.000 đơn (R1-R4), đồng bộ giá & chặn lỗi biên", ok,
-            $"Cân bằng: {balanceOk}, Stock>=0: {stockOk}, Giá khớp SP: {priceOk}, Chặn trùng khóa/giá âm: {dupKeyThrows && negPriceThrows}");
+            $"Cân bằng: {balanceOk}, Stock>=0: {stockOk}, Giá khớp SP: {priceOk}, Chặn lỗi biên: {capThrows && dupKeyThrows && negPriceThrows}");
     }
 }
